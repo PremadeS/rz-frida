@@ -12,9 +12,11 @@
 typedef struct rz_frida_session_t RzFridaSession;
 typedef struct pj_t PJ;
 
+class Session;
+
 class FridaApiBridge {
 public:
-	FridaApiBridge();
+	explicit FridaApiBridge(Session *session);
 	~FridaApiBridge();
 
 	QJsonObject openSession(const QString &action, const QString &transport,
@@ -73,6 +75,7 @@ public:
 	QJsonObject dexDiff(const QString &prefix = QString());
 
 private:
+	Session *m_session;
 	QMutex m_mutex;
 	RzFridaSession *session() const;
 	QJsonObject callBackend(std::function<bool(RzFridaSession *, void *)> fn);

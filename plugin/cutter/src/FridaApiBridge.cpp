@@ -3,7 +3,7 @@
 
 #include "FridaApiBridge.h"
 
-#include "core/Cutter.h"
+#include "core/sessions/Session.h"
 
 #include <rz_frida.h>
 #include <rz_core.h>
@@ -13,7 +13,11 @@
 #include <QJsonDocument>
 #include <QFile>
 
-FridaApiBridge::FridaApiBridge() = default;
+FridaApiBridge::FridaApiBridge(Session *session)
+	: m_session(session)
+{
+}
+
 FridaApiBridge::~FridaApiBridge() = default;
 
 static QString envelopeError(const QString &json, const QString &fallback)
@@ -34,8 +38,8 @@ static QString envelopeError(const QString &json, const QString &fallback)
 
 RzFridaSession *FridaApiBridge::session() const
 {
-	RzCoreLocked coreLocked = Core()->lock();
-	RzCore *core = (RzCore *)coreLocked.operator->();
+	auto rizin = m_session->lock();
+	RzCore *core = rizin.core();
 	RzFridaSession *s = rz_frida_session_from_core(core);
 	if (!s) {
 		throw QCoreApplication::translate("FridaApiBridge", "No active Frida session");
@@ -45,8 +49,8 @@ RzFridaSession *FridaApiBridge::session() const
 
 bool FridaApiBridge::hasSession() const
 {
-	RzCoreLocked coreLocked = Core()->lock();
-	RzCore *core = (RzCore *)coreLocked.operator->();
+	auto rizin = m_session->lock();
+	RzCore *core = rizin.core();
 	return rz_frida_session_from_core(core) != nullptr;
 }
 
@@ -91,8 +95,8 @@ QJsonObject FridaApiBridge::callBackendWithCore(std::function<bool(RzFridaSessio
 	if (!pj) {
 		throw QCoreApplication::translate("FridaApiBridge", "JSON allocation failed");
 	}
-	RzCoreLocked coreLocked = Core()->lock();
-	RzCore *core = (RzCore *)coreLocked.operator->();
+	auto rizin = m_session->lock();
+	RzCore *core = rizin.core();
 	RzFridaSession *s = rz_frida_session_from_core(core);
 	if (!s) {
 		pj_free(pj);
@@ -150,8 +154,8 @@ QJsonObject FridaApiBridge::openSession(const QString &action, const QString &tr
 		throw QCoreApplication::translate("FridaApiBridge", "JSON allocation failed");
 	}
 
-	RzCoreLocked coreLocked = Core()->lock();
-	RzCore *core = (RzCore *)coreLocked.operator->();
+	auto rizin = m_session->lock();
+	RzCore *core = rizin.core();
 
 	RzFridaSession *existing = rz_frida_session_from_core(core);
 	if (existing) {
@@ -211,8 +215,8 @@ QJsonObject FridaApiBridge::closeSession()
 		throw QCoreApplication::translate("FridaApiBridge", "JSON allocation failed");
 	}
 
-	RzCoreLocked coreLocked = Core()->lock();
-	RzCore *core = (RzCore *)coreLocked.operator->();
+	auto rizin = m_session->lock();
+	RzCore *core = rizin.core();
 	RzFridaSession *s = rz_frida_session_from_core(core);
 	if (!s) {
 		pj_free(pj);
@@ -383,8 +387,8 @@ QJsonObject FridaApiBridge::classes(const QString &prefix)
 		prefixPtr = prefixBytes.constData();
 	}
 
-	RzCoreLocked coreLocked = Core()->lock();
-	RzCore *core = (RzCore *)coreLocked.operator->();
+	auto rizin = m_session->lock();
+	RzCore *core = rizin.core();
 	ut64 max = rz_config_get_integer(core->config, "frida.java.max");
 
 	return callBackend([=](RzFridaSession *s, void *pjPtr) {
@@ -493,8 +497,8 @@ QJsonObject FridaApiBridge::wpSet(quint64 address, quint64 size, const QString &
 		condPtr = condBytes.constData();
 	}
 
-	RzCoreLocked coreLocked = Core()->lock();
-	RzCore *core = (RzCore *)coreLocked.operator->();
+	auto rizin = m_session->lock();
+	RzCore *core = rizin.core();
 	ut64 wpSlots = rz_config_get_integer(core->config, "frida.hw.watchpoints");
 
 	return callBackend([=](RzFridaSession *s, void *pjPtr) {

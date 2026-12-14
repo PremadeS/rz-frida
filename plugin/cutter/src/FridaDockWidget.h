@@ -14,7 +14,6 @@
 #include <QGroupBox>
 
 #include <widgets/CutterDockWidget.h>
-#include <core/Cutter.h>
 #include <core/MainWindow.h>
 
 #include "FridaDescriptions.h"

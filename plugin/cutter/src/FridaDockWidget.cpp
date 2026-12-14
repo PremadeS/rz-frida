@@ -21,11 +21,11 @@
 
 // ---- constructor ----
 FridaDockWidget::FridaDockWidget(MainWindow *main)
-	: CutterDockWidget(main),
+	: CutterDockWidget(main->getSession(), main),
 	  m_hasSession(false),
 	  m_hasJava(false)
 {
-	m_api = new FridaApiBridge();
+	m_api = new FridaApiBridge(session);
 	m_tasks = new FridaTaskRunner(this);
 	setObjectName("FridaDockWidget");
 	setWindowTitle(tr("Frida"));
@@ -66,7 +66,7 @@ FridaDockWidget::FridaDockWidget(MainWindow *main)
 	// core connections
 	connect(connectButton, &QPushButton::clicked, this, &FridaDockWidget::onConnectClicked);
 	connect(disconnectButton, &QPushButton::clicked, this, &FridaDockWidget::onDisconnectClicked);
-	connect(Core(), &CutterCore::refreshAll, this, &FridaDockWidget::refreshAll);
+	session->connect(&Session::refreshAll, this, &FridaDockWidget::refreshAll);
 
 	updateSessionState();
 }
@@ -716,7 +716,7 @@ void FridaDockWidget::setupJavaTab()
 		importBtn->setEnabled(false);
 		m_tasks->run([this, name]() -> QJsonObject { return m_api->importClass(name); }, this,
 			[this](const QJsonObject &) {
-				Core()->triggerRefreshAll();
+				session->triggerRefreshAll();
 				importBtn->setEnabled(true);
 			}, [this](const QString &e) {
 				classDetailOutput->setPlainText(tr("Error: %1").arg(e));
@@ -953,7 +953,7 @@ void FridaDockWidget::setupRnTab()
 			return m_api->rnImport();
 		}, this,
 			[this](const QJsonObject &) {
-				Core()->triggerRefreshAll();
+				session->triggerRefreshAll();
 				rnImportBtn->setEnabled(true);
 			}, [this](const QString &) { rnImportBtn->setEnabled(true); });
 	});
@@ -981,7 +981,7 @@ void FridaDockWidget::setupFlagsTab()
 			[this](const QJsonObject &result) {
 				flagsOutput->setPlainText(tr("Imported %1 module(s) into frida.libs flag space")
 					.arg(result["modules"].toInt()));
-				Core()->triggerRefreshAll();
+				session->triggerRefreshAll();
 				flagsImportBtn->setEnabled(true);
 			}, [this](const QString &e) {
 				flagsOutput->setPlainText(tr("Error: %1").arg(e));
